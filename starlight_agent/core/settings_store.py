@@ -19,6 +19,8 @@ DEFAULTS: dict[str, Any] = {
     "paper.auto_open": True,
     "paper.max_open_trades": 10,
     "paper.trade_expiry_hours": 72,
+    "paper.notify": True,
+    "paper.max_leverage": 10,
     "robot.alerts": True,
     "ratelimit.commands_per_minute": 20,
 }

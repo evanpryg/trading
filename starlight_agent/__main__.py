@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.name not in WORKERS:
             print(f"unknown worker {args.name}; known: {', '.join(WORKERS)}", file=sys.stderr)
             return 2
-        setup_logging(args.name)
+        setup_logging(args.name, console=bool(sys.stdout and sys.stdout.isatty()))
         return run_worker(load_worker_class(args.name))
     if args.cmd == "supervisor":
         setup_logging("supervisor")

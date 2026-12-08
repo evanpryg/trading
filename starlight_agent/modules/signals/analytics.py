@@ -81,7 +81,7 @@ def resolve_period(period: str | None = None, date_from: str | None = None, date
         label = f"{date_from or '…'} s/d {date_to or 'sekarang'}"
         return (since.astimezone(timezone.utc) if since else None,
                 until.astimezone(timezone.utc) if until else None, label)
-    p = (period or "").strip().lower()
+    p = (period or "").strip().lower().replace("_", " ")
     if p in ("", "semua", "all", "semua waktu", "all time"):
         return None, None, "semua waktu"
     if p in ("hari ini", "today", "hariini"):
@@ -97,6 +97,10 @@ def resolve_period(period: str | None = None, date_from: str | None = None, date
     if p in ("bulan ini", "this month"):
         start = midnight.replace(day=1)
         return start.astimezone(timezone.utc), None, "bulan ini"
+    if p in ("bulan lalu", "last month", "prev month", "previous month"):
+        end = midnight.replace(day=1)
+        start = (end - timedelta(days=1)).replace(day=1)
+        return start.astimezone(timezone.utc), end.astimezone(timezone.utc), "bulan lalu"
     p2 = re.sub(r"^(?:last|terakhir)\s+", "", re.sub(r"\s+(?:terakhir|last)$", "", p))
     m = _REL.match(p2)
     if m:

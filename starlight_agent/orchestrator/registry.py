@@ -134,12 +134,14 @@ def build_registry(modules: list[str] | None = None) -> CommandRegistry:
     for modname in modules or COMMAND_MODULES:
         try:
             mod = importlib.import_module(modname)
+            mod.register(reg)
         except ModuleNotFoundError as e:
             if e.name == modname:
                 log.warning("command module %s not present", modname)
                 continue
-            raise
-        mod.register(reg)
+            log.exception("command module %s failed to import - its commands are unavailable", modname)
+        except Exception:
+            log.exception("command module %s failed to register - its commands are unavailable", modname)
     return reg
 
 

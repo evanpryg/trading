@@ -23,6 +23,13 @@ class DispatchOutcome:
     task_id: int | None = None
     token: str | None = None
 
+    @property
+    def buttons(self) -> list[list[dict]] | None:
+        if self.status != "awaiting_confirmation" or not self.token:
+            return None
+        return [[{"text": "✅ Ya, jalankan", "data": f"confirm:{self.token}"},
+                 {"text": "✖ Batal", "data": f"reject:{self.token}"}]]
+
 
 def enqueue_command(user: User, command: str, params: dict[str, Any] | None = None, *,
                     reply_chat_id: int | None = None) -> DispatchOutcome:

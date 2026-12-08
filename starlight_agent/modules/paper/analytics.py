@@ -110,7 +110,7 @@ def period_range(period: str | None = None, days: int | None = None,
     now = (now or datetime.now(timezone.utc)).astimezone(WIB)
     if days:
         return (now - timedelta(days=days)).astimezone(timezone.utc), f"{days} hari terakhir"
-    p = (period or "minggu ini").strip().lower()
+    p = (period or "minggu ini").strip().lower().replace("_", " ")
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     if p in ("hari ini", "today", "hariini", "day"):
         return midnight.astimezone(timezone.utc), "hari ini"
@@ -118,6 +118,11 @@ def period_range(period: str | None = None, days: int | None = None,
         return (midnight - timedelta(days=1)).astimezone(timezone.utc), "sejak kemarin"
     if p in ("minggu ini", "this week", "week", "pekan ini", "mingguan"):
         return (midnight - timedelta(days=midnight.weekday())).astimezone(timezone.utc), "minggu ini"
+    if p in ("minggu lalu", "last week", "pekan lalu", "prev week", "previous week"):
+        return (midnight - timedelta(days=midnight.weekday() + 7)).astimezone(timezone.utc), "sejak awal minggu lalu"
+    if p in ("bulan lalu", "last month", "prev month", "previous month"):
+        first = midnight.replace(day=1)
+        return (first - timedelta(days=1)).replace(day=1).astimezone(timezone.utc), "sejak awal bulan lalu"
     if p in ("bulan ini", "this month", "month", "bulanan"):
         return midnight.replace(day=1).astimezone(timezone.utc), "bulan ini"
     if p in ("semua", "all", "total", "sepanjang waktu"):

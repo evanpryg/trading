@@ -166,12 +166,14 @@ def cmd_help(ctx: CommandContext, p: HelpParams) -> CommandResult:
     return CommandResult(text=build_help(get_registry(), ctx.user, p.area))
 
 
-def _worker_icon(status: str, age: float | None) -> str:
+def _worker_icon(status: str, age: float | None, state: str | None = None) -> str:
     if status in ("crashed", "crashloop"):
         return "❌"
     if status in ("stopped", "disabled"):
         return "⏸"
     if status in ("running", "starting") and (age is None or age > HEARTBEAT_STALE_SEC):
+        return "⚠️"
+    if state and state not in ("ok", "starting"):   # running, but not_configured / unreachable / degraded
         return "⚠️"
     return "✅"
 
@@ -219,7 +221,7 @@ async def cmd_status(ctx: CommandContext, p: NoParams) -> CommandResult:
         w["state"] = info.get("state")
         extra = f", {info['state']}" if info.get("state") and info.get("state") != "ok" else ""
         restarts = f", restart {w['restarts']}x" if w["restarts"] else ""
-        wlines.append(f"{_worker_icon(w['status'], age)} {w['name']}: {w['status']}{extra}, hb {human_age(age)}{restarts}")
+        wlines.append(f"{_worker_icon(w['status'], age, info.get('state'))} {w['name']}: {w['status']}{extra}, hb {human_age(age)}{restarts}")
     mods = {r["name"]: bool(r["enabled"]) for r in query("SELECT name, enabled FROM modules")}
     for name, enabled in sorted(mods.items()):
         if name not in seen and enabled and name not in NOT_IMPLEMENTED:

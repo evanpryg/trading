@@ -438,10 +438,11 @@ def fill_params(cmd: Command, ex: Extracted, text: str = "", base: dict[str, Any
         else:
             n = ex.period[:-1]
             cands = [ex.period, f"last_{n}d", f"{n}_days", f"last_{n}_days"]
-        put(F_PERIOD, cands)
+        named_ok = put(F_PERIOD, cands) and ex.period in _PERIOD_ALIASES
         put(F_FROM, [ex.date_from.isoformat() if ex.date_from else None])
         put(F_TO, [ex.date_to.isoformat() if ex.date_to else None])
-        if ex.days:
+        # a named period ("minggu ini") already carries the range; a derived day count would override it
+        if ex.days and not named_ok:
             put(F_DAYS, [ex.days])
 
     if ex.pairs:

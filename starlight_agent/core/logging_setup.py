@@ -41,7 +41,7 @@ def setup_logging(name: str, level: int = logging.INFO, console: bool = True) ->
     )
     fh.setFormatter(fmt)
     root.addHandler(fh)
-    if console:
+    if console and sys.stdout is not None:
         ch = logging.StreamHandler(sys.stdout)
         ch.setFormatter(fmt)
         root.addHandler(ch)

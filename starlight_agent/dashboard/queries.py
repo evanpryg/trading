@@ -196,9 +196,18 @@ def system_stats() -> dict:
     raw, updated = setting_row("system.stats")
     if not isinstance(raw, dict):
         return {"available": False, "updated_at": updated}
-    out: dict[str, Any] = {"available": True, "updated_at": raw.get("ts") or raw.get("updated_at") or updated}
+    out: dict[str, Any] = {"available": True,
+                           "updated_at": raw.get("ts") or raw.get("checked_at") or raw.get("updated_at") or updated}
     for key, names in _STAT_KEYS.items():
         out[key] = _pick_pct(raw, names)
+    # monitor worker format: "disks": [{"path", "total_gb", "free_gb", "percent"?}, ...]
+    disks = raw.get("disks") if isinstance(raw.get("disks"), list) else []
+    out["disks"] = [{"path": str(d.get("path", "?"))[:8], "free_gb": d.get("free_gb"), "total_gb": d.get("total_gb")}
+                    for d in disks if isinstance(d, dict)]
+    if out["disk"] is None and out["disks"]:
+        used = [100 - 100 * d["free_gb"] / d["total_gb"] for d in out["disks"]
+                if isinstance(d.get("free_gb"), (int, float)) and d.get("total_gb")]
+        out["disk"] = round(max(used), 1) if used else None
     plugged = None
     for n in ("plugged", "power_plugged", "charging"):
         if isinstance(raw.get(n), bool):

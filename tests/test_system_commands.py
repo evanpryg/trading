@@ -134,7 +134,8 @@ async def test_settings_set_type_checked(owner):
 async def test_settings_get():
     set_setting("paper.max_open_trades", 3)
     res = await run("system.settings_get", {"key": "paper"})
-    assert res.data == {"paper.auto_open": True, "paper.max_open_trades": 3, "paper.trade_expiry_hours": 72}
+    assert res.data == {"paper.auto_open": True, "paper.max_open_trades": 3, "paper.trade_expiry_hours": 72,
+                        "paper.notify": True, "paper.max_leverage": 10}
     assert "(diubah)" in res.text
     res = await run("system.settings_get", {})
     assert len(res.data) >= 10

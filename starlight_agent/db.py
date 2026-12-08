@@ -6,6 +6,7 @@ Every process opens its own connection (sqlite3 connections are not shared acros
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -149,7 +150,9 @@ def _split_sql(sql: str) -> list[str]:
         if stripped.startswith("--") or not stripped:
             continue
         buf.append(line)
-        if stripped.endswith(";") and sqlite3.complete_statement("\n".join(buf)):
+        # allow a trailing "-- comment" after the terminating semicolon
+        code = re.sub(r"\s*--[^']*$", "", stripped)
+        if code.endswith(";") and sqlite3.complete_statement("\n".join(buf)):
             stmts.append("\n".join(buf))
             buf = []
     if buf and "".join(buf).strip():

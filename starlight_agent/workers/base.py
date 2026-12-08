@@ -168,8 +168,10 @@ class Worker:
             notify(result.text, chat_id=task.reply_chat_id, buttons=result.buttons)
         if result.follow_up:
             from ..orchestrator.dispatch import enqueue_command  # late import (avoid cycle)
-            enqueue_command(ctx.user, result.follow_up["command"], result.follow_up.get("params", {}),
-                            reply_chat_id=task.reply_chat_id)
+            outcome = enqueue_command(ctx.user, result.follow_up["command"], result.follow_up.get("params", {}),
+                                      reply_chat_id=task.reply_chat_id)
+            if outcome.status != "queued" and outcome.message:
+                notify(outcome.message, chat_id=task.reply_chat_id, buttons=outcome.buttons)
 
     async def _idle_not_configured(self) -> None:
         self.info = {"state": "not_configured", "reason": self._not_configured}
