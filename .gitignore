@@ -1,0 +1,20 @@
+# secrets & runtime state - never commit
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+data/
+logs/
+*.db
+*.db-wal
+*.db-shm
+*.log
+# tooling
+.venv/
+.uv-cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
