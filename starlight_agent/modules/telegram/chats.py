@@ -167,10 +167,14 @@ def upsert_chats(chats: list[ChatInfo], *, now: datetime | None = None, full_syn
             if c.is_monitored and c.title:
                 conn.execute("UPDATE monitored_groups SET title=? WHERE chat_id=?", (c.title, c.chat_id))
         if full_sync and sync_started:
-            cur = conn.execute(
-                "UPDATE telegram_chats SET is_deleted=1, deleted_at=?, updated_at=? WHERE is_deleted=0 AND "
-                "(last_synced_at IS NULL OR last_synced_at < ?)", (stamp, stamp, sync_started))
-            counts["_gone"] = cur.rowcount
+            # Gone = not in this full dialog list. Compared by id, not by timestamp: two syncs inside one
+            # clock tick (Windows ~15 ms) would otherwise look identical.
+            seen = {c.chat_id for c in chats}
+            gone = [r["chat_id"] for r in conn.execute("SELECT chat_id FROM telegram_chats WHERE is_deleted=0")
+                    if r["chat_id"] not in seen]
+            conn.executemany("UPDATE telegram_chats SET is_deleted=1, deleted_at=?, updated_at=? WHERE chat_id=?",
+                             [(stamp, stamp, cid) for cid in gone])
+            counts["_gone"] = len(gone)
     return counts
 
 
