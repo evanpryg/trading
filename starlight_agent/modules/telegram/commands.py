@@ -18,6 +18,7 @@ from ...core.settings_store import get_setting
 from ...db import execute, parse_iso, query, query_one, to_iso, utcnow
 from ...orchestrator.registry import CommandContext, CommandRegistry, CommandResult, NoParams
 from . import chats as chatsmod
+from . import personal as personalmod
 from .chats import CATEGORY_LABELS, GROUP_TYPES, TYPE_LABELS
 from .client import LOGIN_HINT
 from .messages import record_from_message, save_new
@@ -67,6 +68,22 @@ class CleanupSpamParams(BaseModel):
     limit: int = Field(20, ge=1, le=MAX_DELETE)
     min_score: float | None = Field(None, ge=0, le=1)
     exclude_ids: list[int] = Field(default_factory=list, description="ID chat yang tidak ikut dihapus")
+
+
+class PersonalScanParams(BaseModel):
+    pass
+
+
+class CleanupPersonalParams(BaseModel):
+    kind: Literal["semua", "akun_terhapus", "tanpa_interaksi"] = Field(
+        "semua", description="'akun_terhapus' (Deleted Account), 'tanpa_interaksi' (belum pernah ada pesan), "
+                             "atau 'semua'")
+    limit: int = Field(MAX_DELETE, ge=1, le=MAX_DELETE)
+    exclude_ids: list[int] = Field(default_factory=list, description="ID chat yang tidak ikut dihapus")
+
+
+_PERSONAL_KINDS = {"semua": ("deleted_account", "no_interaction"),
+                   "akun_terhapus": ("deleted_account",), "tanpa_interaksi": ("no_interaction",)}
 
 
 class ChatRefParams(BaseModel):
@@ -251,6 +268,33 @@ def h_cleanup_spam(ctx: CommandContext, p: CleanupSpamParams) -> CommandResult:
     return CommandResult(text=out.message, data=data, buttons=buttons)
 
 
+def h_cleanup_personal(ctx: CommandContext, p: CleanupPersonalParams) -> CommandResult:
+    from ...orchestrator.dispatch import enqueue_command  # late import (avoid cycle)
+
+    kinds = _PERSONAL_KINDS[p.kind]
+    scanned = query_one("SELECT 1 FROM telegram_chats WHERE personal_status IS NOT NULL LIMIT 1")
+    if not scanned:
+        return CommandResult(text="Chat pribadi belum dipindai. Pemindaian dijalankan dulu; setelah hasilnya "
+                                  "keluar, ketik *bersihkan chat pribadi* lagi.",
+                             data={"empty": True}, follow_up={"command": "telegram.personal_scan", "params": {}})
+    cands = personalmod.candidates(kinds, limit=p.limit, exclude=set(p.exclude_ids))
+    if not cands:
+        return CommandResult(text="✅ Tidak ada chat pribadi akun terhapus / tanpa interaksi untuk dihapus.",
+                             data={"chat_ids": []})
+    total = personalmod.count_candidates(kinds) - len(set(p.exclude_ids))
+    ids = [c["chat_id"] for c in cands]
+    out = enqueue_command(ctx.user, "telegram.delete_chats", {"chat_ids": ids}, reply_chat_id=ctx.reply_chat_id)
+    rest = max(0, total - len(ids))
+    note = (f"\n(Batch ini {len(ids)} chat. Masih ada {rest} lagi - ketik *bersihkan chat pribadi* "
+            f"lagi setelah selesai.)" if rest else "")
+    data = {"chat_ids": ids, "status": out.status, "task_id": out.task_id, "remaining": rest}
+    if out.status != "awaiting_confirmation":
+        return CommandResult(text=(out.message or "Permintaan tidak dapat diproses.") + note, data=data)
+    buttons = [[{"text": "✅ Ya, jalankan", "data": f"confirm:{out.token}"},
+                {"text": "❌ Batal", "data": f"reject:{out.token}"}]]
+    return CommandResult(text=out.message + note, data=data, buttons=buttons)
+
+
 def h_spam_ignore(ctx: CommandContext, p: ChatRefParams) -> CommandResult:
     row, alts = chatsmod.resolve_chat(p.chat)
     if row is None or row.get("_unknown"):
@@ -421,6 +465,38 @@ async def h_sync(ctx: CommandContext, p: SyncParams) -> CommandResult:
     return CommandResult(text="" if silent else _sync_text(summary), data=summary)
 
 
+def _personal_scan_text(res: dict[str, Any]) -> str:
+    c = res["counts"]
+    lines = [f"🔎 *Pindai chat pribadi selesai* - {res['checked']} chat diperiksa.",
+             f"• Akun terhapus: {c['deleted_account']}",
+             f"• Tanpa interaksi (belum pernah ada pesan): {c['no_interaction']}",
+             f"• Ada percakapan (tidak disentuh): {c['interaction']}"]
+    for key, head in (("deleted_account", "Akun terhapus"), ("no_interaction", "Tanpa interaksi")):
+        items = res[key]
+        if items:
+            lines.append(f"\n*{head}:*")
+            for it in items[:40]:
+                tag = " (kontak)" if it.get("contact") else ""
+                lines.append(f"- {short(it['title'], 40)}{tag} - id {it['chat_id']}")
+            if len(items) > 40:
+                lines.append(f"... dan {len(items) - 40} lagi")
+    if res["errors"]:
+        lines.append(f"\n{len(res['errors'])} chat gagal diperiksa (dilewati).")
+    if c["deleted_account"] or c["no_interaction"]:
+        lines.append("\nKetik *bersihkan chat pribadi* untuk menghapusnya (maks 50 per batch, perlu konfirmasi). "
+                     "Yang dihapus hanya riwayat chat di akun Anda; kontak tidak ikut terhapus.")
+    return "\n".join(lines)
+
+
+async def h_personal_scan(ctx: CommandContext, p: PersonalScanParams) -> CommandResult:
+    client = _require_client(ctx)
+    res = await personalmod.scan_personal(client)
+    activity("telegram_user", "personal_scan",
+             f"{res['checked']} chat pribadi: {res['counts']['deleted_account']} akun terhapus, "
+             f"{res['counts']['no_interaction']} tanpa interaksi", actor=ctx.user.actor)
+    return CommandResult(text=_personal_scan_text(res), data=res)
+
+
 async def _delete_one(client: Any, chat_id: int) -> None:
     for attempt in range(2):
         try:
@@ -560,6 +636,22 @@ def register(reg: CommandRegistry) -> None:
         examples=["bersihkan spam", "hapus semua chat spam", "bersihkan chat spam kecuali 12345"],
         keywords=["bersihkan spam", "hapus spam", "cleanup spam", "clean spam", "buang spam"],
     )(h_cleanup_spam)
+    reg.command(
+        "telegram.personal_scan", module="telegram_user", permission="telegram.read", params=PersonalScanParams,
+        summary="Pindai chat pribadi: akun terhapus (Deleted Account) dan chat tanpa interaksi, tanpa menghapus",
+        examples=["pindai chat pribadi", "cari chat deleted account", "chat pribadi yang belum pernah ada interaksi",
+                  "kontak yang baru bergabung telegram tapi tidak pernah chat"],
+        keywords=["chat pribadi", "deleted account", "akun terhapus", "tanpa interaksi", "belum pernah chat",
+                  "baru bergabung", "pindai pribadi", "scan pribadi"],
+    )(h_personal_scan)
+    reg.command(
+        "telegram.cleanup_personal", module="core", permission="telegram.delete", params=CleanupPersonalParams,
+        summary="Minta penghapusan chat pribadi akun terhapus / tanpa interaksi hasil pindai (perlu konfirmasi YA)",
+        examples=["bersihkan chat pribadi", "hapus chat deleted account", "hapus chat pribadi tanpa interaksi",
+                  "hapus semua chat akun terhapus"],
+        keywords=["bersihkan chat pribadi", "hapus chat pribadi", "hapus deleted account", "hapus akun terhapus",
+                  "bersihkan pribadi", "hapus tanpa interaksi"],
+    )(h_cleanup_personal)
     reg.command(
         "telegram.spam_ignore", module="core", permission="telegram.manage", params=ChatRefParams,
         summary="Tandai chat sebagai bukan spam",
