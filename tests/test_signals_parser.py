@@ -141,3 +141,35 @@ def test_normalize_pair(raw, expected):
 
 def test_numbers_in_skips_leverage_percent_timeframes():
     assert numbers_in("92,400 20x 5% 4h 92.5k 0,0045") == pytest.approx([92400, 92500, 0.0045])
+
+
+# ---------------------------------------------------------------- 'Buy: <price>' entry label (Crypto Bulls style)
+
+CRYPTO_BULLS_SHORT = """⚡ #INJ/USDT
+
+📤 Short
+
+💹 Buy: 6.366
+
+🧿 Target: 6.32144 - 6.27051 - 6.20685 - 6.12409 - 6.03497
+
+🧨 StopLoss: 6.68430
+
+🔘 Leverage: 20x"""
+
+
+def test_buy_colon_is_entry_label_not_direction():
+    s = parse_signal(CRYPTO_BULLS_SHORT)
+    assert s.pair == "INJUSDT" and s.direction == "short"
+    assert s.entry_low == s.entry_high == 6.366 and not s.market_entry
+    assert s.stop_loss == 6.6843 and s.take_profits[0] == 6.32144 and s.leverage == 20
+    assert not any("arah ganda" in n for n in s.notes)
+
+
+def test_sell_colon_entry_and_plain_buy_direction_still_work():
+    s = parse_signal("#ETH Short\nSell: 3000\nSL: 3100\nTP: 2800")
+    assert s.direction == "short" and s.entry_low == 3000
+    s = parse_signal("BUY BTC now\nSL 80000 TP 99000")
+    assert s.direction == "long" and s.market_entry
+    s = parse_signal("BTCUSDT LONG\nBuy zone 90000-91000\nSL 88000\nTP 95000")
+    assert (s.entry_low, s.entry_high) == (90000, 91000)

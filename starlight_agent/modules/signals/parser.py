@@ -134,6 +134,7 @@ def segment_numbers(seg: str) -> list[float]:
 _ENUM = r"(?:\s?\d{1,2}(?=\s*[:=)\-]|\s+\d))?"
 _ENTRY_KW = (r"(?:\bentry\s*(?:zone|price|area|range|point|harga)?|\bentries|\bentri"
              r"|\b(?:buy|sell|long|short)\s*(?:zone|area|range)|\bharga\s*masuk|\barea\s*masuk|\bmasuk(?:\s+di)?"
+             r"|\b(?:buy|sell|beli|jual)(?:\s*(?:at|price|harga|di))?(?=\s*[:=]\s*[$\d.])"   # 'Buy: 0.1228' label
              r"|\bep|\bopen\s*(?:price|at|di)|@)(?![a-z])" + _ENUM)
 _SL_KW = r"(?:\bstop[\s\-]?loss|\bstoploss|\bs/l|\bsl|\bstop|\binvalidation|\bcut[\s\-]?loss|\bcutloss|\bcl)(?![a-z])"
 _TP_KW = (r"(?:\btake[\s\-]?profits?|\btakeprofits?|\btargets?|\btgt|\btp|\bt(?=\d))(?![a-z])" + _ENUM)
@@ -154,6 +155,16 @@ _LEV_RE2 = re.compile(r"(?i)(?<![A-Za-z0-9.,])(\d{1,3})\s?x(?![A-Za-z0-9])|(?<![
 
 _DIR_RE = re.compile(r"(?i)\b(long|short|buy|sell|beli|jual)\b")
 _DIR_MAP = {"long": "long", "buy": "long", "beli": "long", "short": "short", "sell": "short", "jual": "short"}
+# 'Buy: 0.1228' / 'Sell = 12' is an entry-price label, not a direction (Crypto-Bulls style posts say
+# 'Short' on one line and 'Buy: <price>' on the next).
+_DIR_LABEL_RE = re.compile(r"(?i)\s*(?:(?:at|price|harga|di)\s*)?[:=]\s*[$\d.]")
+
+
+def _direction_matches(clean: str) -> list[re.Match]:
+    ms = list(_DIR_RE.finditer(clean))
+    words = [m for m in ms if not (m.group(1).lower() in ("buy", "sell", "beli", "jual")
+                                   and _DIR_LABEL_RE.match(clean, m.end()))]
+    return words or ms
 
 # ----------------------------------------------------------------------------- pairs
 
@@ -396,7 +407,7 @@ def parse_signal(text: str) -> ParsedSignal | None:
     multiple_pairs = len({p[2] for p in pairs if p[0] <= 2}) > 1
 
     f = _extract_fields(clean)
-    dir_matches = list(_DIR_RE.finditer(clean))
+    dir_matches = _direction_matches(clean)
     directions = [_DIR_MAP[m.group(1).lower()] for m in dir_matches]
 
     entry_nums = f["entry_nums"]
