@@ -72,6 +72,8 @@ class PaperWorker(Worker):
         sigs = query(
             "SELECT s.* FROM trading_signals s WHERE s.status='valid' AND s.received_at >= ? AND s.created_at > ? "
             "AND NOT EXISTS (SELECT 1 FROM paper_trades t WHERE t.signal_id = s.id AND t.mode='live_sim') "
+            "AND NOT EXISTS (SELECT 1 FROM monitored_groups g WHERE g.chat_id = s.source_chat_id "
+            "AND g.paper_auto = 0) "
             "ORDER BY s.received_at, s.id LIMIT ?", (since, reset_at, room * 3))
         equity = current_equity(self.settings)
         opened = 0

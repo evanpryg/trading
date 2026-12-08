@@ -131,6 +131,19 @@ def test_max_open_and_auto_open_switch(nocost):
     assert query_one("SELECT COUNT(*) AS n FROM paper_trades")["n"] == 2
 
 
+def test_group_paper_auto_off_skips_its_signals(nocost):
+    now = minute_now()
+    execute("INSERT INTO monitored_groups(chat_id, title, enabled, parse_signals, paper_auto, added_by, added_at) "
+            "VALUES (-200, 'Grup B', 1, 1, 0, 'test', ?)", (datetime.now(timezone.utc).isoformat(),))
+    add_signal(msg=1, chat=-100)
+    off = add_signal(msg=2, chat=-200, title="Grup B")
+    store_snapshot({"symbol": "BTCUSDT", "last_price": 100.0})
+    PaperWorker().run_cycle(now)
+    rows = query("SELECT signal_id FROM paper_trades")
+    assert len(rows) == 1 and rows[0]["signal_id"] != off
+    assert query_one("SELECT status FROM trading_signals WHERE id=?", (off,))["status"] == "valid"
+
+
 def test_unsimulatable_signal_gets_cancelled_row_once(nocost):
     add_signal(sl=None)
     w = PaperWorker()
