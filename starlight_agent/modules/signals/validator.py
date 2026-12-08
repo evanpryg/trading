@@ -105,7 +105,22 @@ def reference_price(pair: str, at: datetime | str | None = None) -> float | None
         "ORDER BY ts DESC LIMIT 1",
         (pair, to_iso(at + timedelta(hours=1)), to_iso(at - timedelta(hours=24))),
     )
-    return float(row["last_price"]) if row else None
+    if row:
+        return float(row["last_price"])
+    return kline_price(pair, at)
+
+
+def kline_price(pair: str, at: datetime) -> float | None:
+    """Price at `at` from stored candles, never looking ahead: the close of the latest 1m candle that
+    opened within 2 minutes before `at`, else the OPEN of the 1h candle containing `at`."""
+    ms = int(at.timestamp() * 1000)
+    r = query_one("SELECT close FROM market_klines WHERE symbol=? AND interval='1' AND open_time_ms BETWEEN ? AND ? "
+                  "AND close>0 ORDER BY open_time_ms DESC LIMIT 1", (pair, ms - 120_000, ms - 60_000))
+    if r:
+        return float(r["close"])
+    r = query_one("SELECT open FROM market_klines WHERE symbol=? AND interval='60' AND open_time_ms BETWEEN ? AND ? "
+                  "AND open>0 ORDER BY open_time_ms DESC LIMIT 1", (pair, ms - 3_600_000 + 1, ms))
+    return float(r["open"]) if r else None
 
 
 def validate_with_market(sig: ParsedSignal, at: datetime | str | None = None) -> tuple[list[str], list[str]]:

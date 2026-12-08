@@ -153,7 +153,7 @@ def store_signal(sig: ParsedSignal, *, chat_id: int, message_id: int, received_a
         ref = reference_price(sig.pair, received)
         if ref is not None:
             sig = sig.model_copy(update={"entry_low": ref, "entry_high": ref})
-            notes.append("entry market memakai harga snapshot")
+            notes.append("entry market memakai harga pasar saat sinyal")
 
     errors, vnotes = validate_with_market(sig, received)
     notes.extend(vnotes)

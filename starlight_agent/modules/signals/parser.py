@@ -92,8 +92,8 @@ def numbers_in(s: str) -> list[float]:
     return out
 
 
-_ENUM_LINE = re.compile(r"(?m)^\s*\(?\d{1,2}\s*[).]\s+")      # "1) 93000" / "2. 93500" at line start
-_ENUM_INLINE = re.compile(r"(?<![\d.,])\d{1,2}\s?[)\]](?=\s|$)")  # "1) 93000 2) 93500"
+_ENUM_LINE = re.compile(r"(?m)^\s*\(?\d{1,2}\s*(?:\)\s*|\.\s+)")  # "1) 93000" / "1)0.0797" / "2. 93500"
+_ENUM_INLINE = re.compile(r"(?<![\d.,])\d{1,2}\s?[)\]](?=\s|$|\d)")  # "1) 93000 2)93500"
 _PARENS = re.compile(r"\([^()\n]*\)")
 _NUMERIC_LINE_JUNK = re.compile(r"(?i)[\s/\-|;:,~$=@>]+|\b(?:to|and|dan|sampai|hingga|usdt|usd|usdc)\b")
 

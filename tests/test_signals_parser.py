@@ -173,3 +173,29 @@ def test_sell_colon_entry_and_plain_buy_direction_still_work():
     assert s.direction == "long" and s.market_entry
     s = parse_signal("BTCUSDT LONG\nBuy zone 90000-91000\nSL 88000\nTP 95000")
     assert (s.entry_low, s.entry_high) == (90000, 91000)
+
+
+GOD_OF_FUTURES = """⚡️$KNC/USDT⚡️
+
+SHORT
+Leverage: 35X 
+
+Entry: 0.08260 - 0.08020
+
+Target: 
+
+1)0.07979
+2)0.07737
+3)0.07495
+
+Stoploss: 0.085814"""
+
+
+def test_numbered_targets_without_space_after_paren():
+    s = parse_signal(GOD_OF_FUTURES)
+    assert s.pair == "KNCUSDT" and s.direction == "short" and s.leverage == 35
+    assert (s.entry_low, s.entry_high) == (0.0802, 0.0826)
+    assert s.take_profits == [0.07979, 0.07737, 0.07495] and s.stop_loss == 0.085814
+    # a decimal at line start is still a number, not an enumerator
+    s = parse_signal("BTCUSDT LONG\nEntry:\n1.5\nSL 1.2\nTP 2")
+    assert s.entry_low == 1.5
