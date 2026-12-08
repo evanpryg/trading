@@ -76,6 +76,7 @@ class Settings:
 
     market_base_url: str = "https://api.bybit.com"
     market_proxy: str = ""
+    market_source: str = "auto"          # auto (bybit -> gate -> binance) | bybit | gate | binance
     market_symbols: tuple[str, ...] = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
     market_poll_seconds: int = 60
 
@@ -128,6 +129,7 @@ def build_settings(env_file: Path | None = None, overrides: dict[str, str] | Non
         ai_max_calls_per_day=int(g("STARLIGHT_AI_MAX_CALLS_PER_DAY", "300") or 300),
         market_base_url=g("STARLIGHT_MARKET_BASE_URL", "https://api.bybit.com").rstrip("/"),
         market_proxy=g("STARLIGHT_MARKET_PROXY"),
+        market_source=(g("STARLIGHT_MARKET_SOURCE", "auto") or "auto").strip().lower(),
         market_symbols=tuple(s.strip().upper() for s in g("STARLIGHT_MARKET_SYMBOLS", "BTCUSDT,ETHUSDT,SOLUSDT").split(",") if s.strip()),
         market_poll_seconds=max(15, int(g("STARLIGHT_MARKET_POLL_SECONDS", "60") or 60)),
         paper_start_balance=float(g("STARLIGHT_PAPER_START_BALANCE", "1000") or 1000),

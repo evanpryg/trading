@@ -70,7 +70,7 @@ async def test_tick_stores_snapshots_and_klines():
     assert query_one("SELECT COUNT(*) AS n FROM market_klines WHERE interval='1' AND symbol='BTCUSDT'")["n"] == 5
     assert query_one("SELECT COUNT(*) AS n FROM market_klines WHERE interval='60'")["n"] > 0
     snap = query_one("SELECT * FROM market_snapshots WHERE symbol='BTCUSDT'")
-    assert snap["last_price"] == 100.0 and snap["source"] == "bybit" and snap["category"] == "linear"
+    assert snap["last_price"] == 100.0 and snap["source"] == "fake" and snap["category"] == "linear"  # provider name
     await w.tick()   # incremental: upsert, no duplicates
     assert query_one("SELECT COUNT(*) AS n FROM market_klines WHERE interval='1' AND symbol='BTCUSDT'")["n"] >= 5
 

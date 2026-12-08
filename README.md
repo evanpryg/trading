@@ -23,7 +23,8 @@ Proyek ini **terpisah** dari robot toko di `..\starlight`. Robot itu hanya dipan
 | Robot toko tetap hidup selama semua pengujian | ✅ |
 | **Login Telegram sungguhan & pengiriman pesan bot** | ❌ belum — perlu kredensial Anda |
 | **Panggilan Claude API sungguhan** | ❌ belum — perlu `ant auth login` / API key |
-| **Data Bybit sungguhan** | ❌ belum — `api.bybit.com` diblokir DNS oleh ISP (lihat §9) |
+| **Data harga sungguhan** | ✅ lewat Gate.io futures (Bybit diblokir ISP, lihat §9) |
+| **Data Bybit sungguhan** | ❌ belum — `api.bybit.com` diblokir ISP (lihat §9) |
 | Sleep/resume laptop sungguhan | ❌ belum — logika deteksinya diuji, kejadian aslinya belum |
 | Autostart Task Scheduler | ❌ belum didaftarkan — hanya `-DryRun` / cek sintaks |
 | WhatsApp | ⏸ tidak dibuat (modul ada di daftar, nonaktif) |
@@ -216,9 +217,15 @@ starlight-agent/
 
 ## 9. Bybit diblokir di jaringan ini
 
-`api.bybit.com` tidak bisa di-resolve oleh DNS ISP saat ini. Worker `market` tetap berjalan, melaporkan status `unreachable`, lalu mencoba lagi. Paper trading memakai candle yang sudah tersimpan di DB.
+Semua domain Bybit (juga OKX, KuCoin, MEXC, Binance futures) diblokir ISP di jaringan ini. Karena itu `STARLIGHT_MARKET_SOURCE=auto` (bawaan) mencoba sumber publik berurutan:
 
-Pilihan Anda (belum ada yang diuji):
+1. **Bybit** (`api.bybit.com`), dipakai lagi otomatis begitu bisa dijangkau.
+2. **Gate.io USDT futures** (`api.gateio.ws`): harga kontrak perpetual, paling mirip dengan Bybit linear. Saat ini inilah yang dipakai.
+3. **Binance spot** (`data-api.binance.vision`): cadangan, berupa harga spot.
+
+Sumber yang tidak terjangkau dilewati selama 5 menit. Harga perpetual antar-bursa biasanya berbeda kurang dari ~0,1%, jadi hasil paper trading tetap representatif, tetapi tidak identik dengan Bybit. Pair yang hanya ada di Bybit tidak bisa disimulasikan. Kontrak berskala Bybit (`1000PEPEUSDT`) dikonversi otomatis. Provider yang sedang dipakai tampil di `status sistem` (info worker `market`).
+
+Untuk memakai Bybit sungguhan (belum ada yang diuji):
 
 1. **Proxy khusus market:** `STARLIGHT_MARKET_PROXY=http://host:port`. Proxy ini hanya dipakai oleh klien market, bukan seluruh sistem.
 2. **Domain alternatif resmi Bybit** lewat `STARLIGHT_MARKET_BASE_URL`, jika domain itu terjangkau.

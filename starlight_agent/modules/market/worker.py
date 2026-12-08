@@ -20,10 +20,13 @@ from ...db import query, utcnow
 from ...workers.base import Worker
 from .service import (build_snapshot, last_kline_ms, prune_klines, prune_snapshots, store_klines,
                       store_snapshot)
-from .sources import INTERVAL_MS, MarketDataSource, SourceApiError, SourceUnreachable, build_bybit_source
+from .alt_sources import ChainSource, build_market_source
+from .sources import INTERVAL_MS, MarketDataSource, SourceApiError, SourceUnreachable
 from .util import now_ms
 
 MAX_EXTRA_SYMBOLS = 30
+# market_klines.source="bybit" is the *feed key* paper trading reads (DbKlineSource("bybit")), whichever
+# provider filled it (Bybit, or Gate/Binance via ChainSource when Bybit is blocked; see worker info.provider).
 KLINE_INTERVALS = {"1": 7, "60": 180}          # interval -> retention / backfill days
 KLINE_PAGES_PER_TICK = 2                       # 1000-bar pages per (symbol, interval) per tick
 SNAPSHOT_RETENTION_DAYS = 14
@@ -67,11 +70,12 @@ class MarketWorker(Worker):
         self.next_try_mono = 0.0
         self.bad_symbols: dict[str, float] = {}
         self._last_prune = 0.0
-        self.info = {"state": "starting", "source": "bybit", "base_url": self.settings.market_base_url}
+        self.info = {"state": "starting", "source": self.settings.market_source,
+                     "base_url": self.settings.market_base_url}
 
     async def setup(self) -> None:
         if self.source is None:
-            self.source = build_bybit_source(self.settings)
+            self.source = build_market_source(self.settings)
 
     async def teardown(self) -> None:
         if self._own_source and self.source is not None:
@@ -107,6 +111,8 @@ class MarketWorker(Worker):
         self.failures = 0
         self.next_try_mono = 0.0
         state = "degraded" if report["errors"] else "ok"
+        if isinstance(self.source, ChainSource):
+            self.info.update(provider=self.source.last_used, providers=self.source.status())
         self.info.update(state=state, last_ok_at=utcnow(), symbols=report["symbols"],
                          snapshots=report["snapshots"], klines=report["klines"],
                          symbol_errors=report["errors"] or None, failures=0)
@@ -134,7 +140,7 @@ class MarketWorker(Worker):
                     errors[sym] = "symbol tidak ditemukan"
                     self.bad_symbols[sym] = now_mono + BAD_SYMBOL_SKIP_SEC
                     continue
-                store_snapshot(snap)
+                store_snapshot(snap, source=self.source.name)
                 n_snap += 1
             except SourceApiError as e:
                 reached = True

@@ -179,7 +179,9 @@ async def run_backtest(signals: list[dict[str, Any]] | None = None, *, days: int
 
 def default_source(settings=None, use_network: bool = True) -> MarketDataSource:
     settings = settings or get_settings()
-    secondary: BybitPublicSource | None = build_bybit_source(settings) if use_network else None
+    from ..market.alt_sources import build_market_source
+
+    secondary: MarketDataSource | None = build_market_source(settings) if use_network else None
     return FallbackSource(DbKlineSource("bybit"), secondary)
 
 
