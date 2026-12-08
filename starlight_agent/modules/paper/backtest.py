@@ -23,7 +23,7 @@ from ...config import get_settings
 from ...core.settings_store import get_setting
 from ...db import dumps, execute, query, utcnow
 from ..market.sources import (INTERVAL_MS, BybitPublicSource, DbKlineSource, Kline, MarketDataError,
-                              MarketDataSource, build_bybit_source)
+                              MarketDataSource, SourceApiError, build_bybit_source)
 from ..market.util import iso_to_ms, now_ms
 from . import engine
 from .analytics import DISCLAIMER, fmt_num, summarize
@@ -45,6 +45,7 @@ class FallbackSource(MarketDataSource):
         self.primary, self.secondary = primary, secondary
         self.secondary_used = False
         self.secondary_error: str | None = None
+        self.symbol_errors: dict[str, str] = {}
 
     async def get_ticker(self, symbol: str) -> dict | None:
         return await self.primary.get_ticker(symbol)
@@ -57,6 +58,9 @@ class FallbackSource(MarketDataSource):
             return kl
         try:
             more = await self.secondary.get_klines(symbol, interval, start_ms, end_ms)
+        except SourceApiError as e:          # this symbol/interval only (e.g. pair not listed): keep the source
+            self.symbol_errors[f"{symbol}/{interval}"] = str(e)[:120]
+            return kl
         except MarketDataError as e:
             self.secondary_error = str(e)[:200]
             log.info("backtest: secondary source disabled: %s", e)

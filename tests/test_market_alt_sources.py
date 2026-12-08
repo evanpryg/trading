@@ -136,3 +136,19 @@ def test_build_market_source_kinds():
         ["bybit", "gate", "binance_spot"]
     assert isinstance(build_market_source(replace(s, market_source="gate")), GateFuturesSource)
     assert isinstance(build_market_source(replace(s, market_source="binance")), BinanceSpotSource)
+
+
+async def test_backtest_fallback_keeps_secondary_after_symbol_error():
+    from starlight_agent.modules.paper.backtest import FallbackSource
+
+    empty = MemoryKlineSource()
+    good = MemoryKlineSource({("BTCUSDT", "1"): [Kline(60_000, 1, 2, 0.5, 1.5)]})
+    fb = FallbackSource(empty, ChainSource([Unknown(), good]))
+    # NOPE is unknown to Unknown() and absent from good -> good returns [] (no error): fine
+    fb2 = FallbackSource(empty, ChainSource([Unknown()]))
+    assert await fb2.get_klines("NOPEUSDT", "1", 0, 120_000) == []
+    assert fb2.secondary is not None and "NOPEUSDT/1" in fb2.symbol_errors   # source kept
+    assert len(await fb.get_klines("BTCUSDT", "1", 0, 120_000)) == 1
+    down = FallbackSource(empty, ChainSource([Down()]))
+    assert await down.get_klines("BTCUSDT", "1", 0, 120_000) == []
+    assert down.secondary is None                                            # unreachable -> disabled
