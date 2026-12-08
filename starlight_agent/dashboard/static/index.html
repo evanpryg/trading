@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>STARLIGHT</title>
+  <link rel="icon" href="/static/star.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <nav class="rail" aria-label="Navigasi utama">
+      <a class="brand" href="#/ringkasan" aria-label="STARLIGHT - ringkasan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5c.5 5.6 2.9 8 8.5 8.5v.1c-5.6.5-8 2.9-8.5 8.5h-.1c-.5-5.6-2.9-8-8.5-8.5V10c5.6-.5 8-2.9 8.5-8.5H12Z"/><circle cx="19.5" cy="19.5" r="1.6" fill="currentColor"/></svg>
+      </a>
+      <a class="rail-item" href="#/ringkasan" data-route="ringkasan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg>
+        <span>Ringkasan</span>
+      </a>
+      <a class="rail-item" href="#/komunikasi" data-route="komunikasi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l6.5 2.5M21 4l-4 16-7.5-6.5M21 4 9.5 13.5V19l3-3"/></svg>
+        <span>Komunikasi</span>
+      </a>
+      <a class="rail-item" href="#/sinyal" data-route="sinyal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <span>Sinyal</span>
+      </a>
+      <a class="rail-item" href="#/riset" data-route="riset">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 8-8M15 7h5v5"/></svg>
+        <span>Riset</span>
+      </a>
+      <div class="rail-sep" aria-hidden="true"></div>
+      <a class="rail-item" href="#/sistem" data-route="sistem">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span>Sistem</span>
+      </a>
+    </nav>
+
+    <main class="canvas" id="main" tabindex="-1">
+      <header class="title-row">
+        <div>
+          <h1 id="page-title">STARLIGHT</h1>
+          <p class="sub" id="page-sub">Memuat data...</p>
+        </div>
+        <div class="title-actions">
+          <span class="stamp" id="stamp" aria-live="polite"></span>
+          <button class="btn small" id="btn-refresh" type="button" title="Muat ulang data sekarang">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Muat ulang
+          </button>
+          <button class="btn small ghost" id="btn-logout" type="button">Keluar</button>
+        </div>
+      </header>
+      <div id="view"></div>
+    </main>
+  </div>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form method="dialog">
+      <div class="dialog-body">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-text"></p>
+        <div id="dialog-extra"></div>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn" value="cancel" id="dialog-cancel">Batal</button>
+        <button class="btn primary" value="ok" id="dialog-ok">Lanjutkan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Detail sinyal</h2>
+      <button class="btn small" type="button" id="drawer-close">Tutup</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
