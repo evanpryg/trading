@@ -26,7 +26,7 @@ Proyek ini **terpisah** dari robot toko di `..\starlight`. Robot itu hanya dipan
 | **Data harga sungguhan** | ✅ lewat Gate.io futures (Bybit diblokir ISP, lihat §9) |
 | **Data Bybit sungguhan** | ❌ belum — `api.bybit.com` diblokir ISP (lihat §9) |
 | Sleep/resume laptop sungguhan | ❌ belum — logika deteksinya diuji, kejadian aslinya belum |
-| Autostart Task Scheduler | ❌ belum didaftarkan — hanya `-DryRun` / cek sintaks |
+| Autostart Task Scheduler | ✅ terdaftar 11 Des 2026 (`Starlight AI Core`, saat login; sudah dijalankan sekali, 8 worker `running`, bot Telegram terhubung). Setelah restart laptop yang sesungguhnya belum diamati |
 | WhatsApp | ⏸ tidak dibuat (modul ada di daftar, nonaktif) |
 
 ---
