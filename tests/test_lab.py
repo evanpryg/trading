@@ -437,3 +437,15 @@ def test_regime_report_lists_all_three_funding_scenarios_for_short_strategies():
             assert s["scenarios"]["real"] == s["scenarios"]["none"] == s["scenarios"]["adverse"]
     text = S.format_regimes(r)
     assert "Funding" in text and "diabaikan" in text
+
+
+@pytest.mark.parametrize("phrase,command", [
+    ("peringkat strategi", "lab.leaderboard"), ("hasil uji maju strategi", "lab.leaderboard"),
+    ("backtest strategi", "lab.backtest"), ("uji strategi di pasar naik", "lab.regime"),
+    ("sinyal hari ini dari strategi", "lab.today"), ("ada sinyal beli hari ini?", "lab.today"),
+    ("perbarui data strategi", "lab.refresh"),
+])
+async def test_bot_phrases_reach_the_intended_lab_command_without_ai(phrase, command):
+    from starlight_agent.orchestrator.intent import parse_intent
+    intent = await parse_intent(phrase, get_registry(), None)
+    assert intent.command == command

@@ -30,6 +30,14 @@ def cmd_leaderboard(ctx: CommandContext, p: LeaderboardParams) -> CommandResult:
     return CommandResult(text=S.format_forward(f, end), data=f)
 
 
+def cmd_backtest(ctx: CommandContext, p: NoParams) -> CommandResult:
+    return cmd_leaderboard(ctx, LeaderboardParams(mode="backtest"))
+
+
+def cmd_regime(ctx: CommandContext, p: NoParams) -> CommandResult:
+    return cmd_leaderboard(ctx, LeaderboardParams(mode="regime"))
+
+
 def cmd_today(ctx: CommandContext, p: NoParams) -> CommandResult:
     flips, standing = E.signal_flips()
     bt = E.backtest()
@@ -53,11 +61,22 @@ async def cmd_refresh(ctx: CommandContext, p: NoParams) -> CommandResult:
 def register(reg: CommandRegistry) -> None:
     reg.command(
         "lab.leaderboard", module="core", permission="signals.read", params=LeaderboardParams,
-        summary="Peringkat strategi simulasi: uji maju 2 minggu atau backtest data historis situs",
-        examples=["peringkat strategi", "hasil uji maju strategi", "backtest strategi", "uji strategi di pasar naik"],
-        keywords=["peringkat strategi", "leaderboard", "uji maju", "forward test", "strategi mana", "hasil strategi",
-                  "backtest strategi", "uji pasar naik", "uji rezim", "pasar naik"],
+        summary="Peringkat strategi simulasi pada uji maju 2 minggu",
+        examples=["peringkat strategi", "hasil uji maju strategi"],
+        keywords=["peringkat strategi", "leaderboard", "uji maju", "forward test", "strategi mana", "hasil strategi"],
     )(cmd_leaderboard)
+    reg.command(
+        "lab.backtest", module="core", permission="signals.read",
+        summary="Peringkat strategi pada data historis 2 tahun dari situs",
+        examples=["backtest strategi"],
+        keywords=["backtest strategi", "strategi historis", "uji data historis"],
+    )(cmd_backtest)
+    reg.command(
+        "lab.regime", module="core", permission="signals.read",
+        summary="Uji strategi kripto di periode pasar naik dan turun sejak 2020",
+        examples=["uji strategi di pasar naik"],
+        keywords=["uji pasar naik", "uji rezim", "pasar naik", "uji kondisi pasar", "pasar naik turun"],
+    )(cmd_regime)
     reg.command(
         "lab.today", module="core", permission="signals.read",
         summary="Sinyal simulasi hari ini dari strategi terbaik (beli/keluar + posisi aktif)",
