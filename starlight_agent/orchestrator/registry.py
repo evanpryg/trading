@@ -124,6 +124,7 @@ COMMAND_MODULES = [
     "starlight_agent.modules.market.commands",
     "starlight_agent.modules.paper.commands",
     "starlight_agent.modules.monitor.commands",
+    "starlight_agent.modules.lab.commands",
 ]
 
 

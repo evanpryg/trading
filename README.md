@@ -154,13 +154,13 @@ Alurnya: AI atau parser kata kunci hanya menghasilkan `{perintah, parameter}`. S
 | Area | Perintah |
 |---|---|
 | Sistem | `system.status`, `system.health`, `system.tasks`, `system.logs`, `system.settings_get/set`, `system.module_enable/disable`*, `system.backup`, `system.whoami`, `system.help` |
-| Telegram | `telegram.sync`, `chats_summary`, `spam_scan`, `inactive`, `find_chat`, `delete_chats`* (maks 50), `cleanup_spam`*, `spam_ignore`, `monitor_add/remove/list`, `search_messages`, `group_stats`, `backfill` |
+| Telegram | `monitor_add/remove/list`, `search_messages`, `group_stats`, `backfill` |
 | Sinyal | `signals.list`, `detail`, `analyze`, `stats`, `reparse` |
 | Pasar | `market.price`, `market.overview`, `market.status` |
 | Paper | `paper.stats`, `positions`, `history`, `backtest`, `reset`* |
 | Robot | `robot.status` |
 
-\* = destruktif / perlu konfirmasi. Hak akses: `owner` (dari `TELEGRAM_OWNER_IDS`) memiliki semua izin. Peran `admin` dan `viewer` sudah ada di skema. Pengguna yang tidak dikenal ditolak dan percobaannya dicatat.
+\* = destruktif / perlu konfirmasi. Perintah pembersihan chat (`spam_scan`, `inactive`, `find_chat`, `delete_chats`, `cleanup_spam`, `personal_scan`, `cleanup_personal`, `spam_ignore`, `chats_summary`, `sync`) disembunyikan dari bot sejak 12 Des 2026 karena Telegram sudah bersih: tidak muncul di /help, tidak bisa dipanggil lewat /perintah atau bahasa natural. Perintahnya tetap terdaftar (dashboard dan sinkronisasi berkala masih memakainya). Untuk menampilkannya lagi, hapus `hidden=True` di `modules/telegram/commands.py`. Hak akses: `owner` (dari `TELEGRAM_OWNER_IDS`) memiliki semua izin. Peran `admin` dan `viewer` sudah ada di skema. Pengguna yang tidak dikenal ditolak dan percobaannya dicatat.
 
 ## 8. Arsitektur
 

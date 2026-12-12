@@ -8,6 +8,7 @@
   backup                  make an online SQLite backup now
   telegram-login          interactive first login of the Telegram user-client (creates .session)
   backtest [--days N]     replay stored signals against historical candles (paper only)
+  lab fetch|backtest|forward|regimes   Strategy Lab (purbayasadewa.id daily bars, strategy simulation)
 """
 from __future__ import annotations
 
@@ -29,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     bt = sub.add_parser("backtest")
     bt.add_argument("--days", type=int, default=30)
     bt.add_argument("--group", type=int, default=None)
+    lab = sub.add_parser("lab")
+    lab.add_argument("action", choices=["fetch", "backtest", "forward", "regimes"])
     args = ap.parse_args(argv)
 
     from .core.logging_setup import setup_logging
@@ -71,7 +74,30 @@ def main(argv: list[str] | None = None) -> int:
         setup_logging("cli")
         from .modules.paper.backtest import run_backtest_cli
         return run_backtest_cli(days=args.days, group=args.group)
+    if args.cmd == "lab":
+        setup_logging("cli")
+        return _lab_cli(args.action)
     return 2
+
+
+def _lab_cli(action: str) -> int:
+    import asyncio
+    from .db import migrate
+    migrate()
+    from .modules.lab import evaluate as E, service as S
+    if action == "fetch":
+        res = asyncio.run(S.refresh_and_record())
+        print(res)
+    elif action == "regimes":
+        print(asyncio.run(S.ensure_history()) or "riwayat sudah ada")
+        r = S.regime_result(force=True)
+        print(S.format_regimes(r) if r else "riwayat belum tersedia")
+    elif action == "backtest":
+        print(S.format_backtest(E.backtest()))
+    else:
+        start, end = S.ensure_forward_window()
+        print(S.format_forward(E.forward(start), end))
+    return 0
 
 
 if __name__ == "__main__":

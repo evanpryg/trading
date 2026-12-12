@@ -303,7 +303,6 @@ async def test_ai_exception_is_swallowed(reg):
 # ----------------------------------------------------------------------------- integration with real modules
 
 BRIEF = [
-    ("Starlight, bersihkan chat spam Telegram saya.", "telegram.cleanup_spam"),
     ("Starlight, tampilkan semua sinyal trading yang masuk hari ini.", "signals.list"),
     ("Starlight, analisis sinyal BTC yang dikirim grup A dan B.", "signals.analyze"),
     ("Starlight, berapa banyak sinyal yang berhasil mencapai target dalam simulasi minggu ini?", "paper.stats"),
@@ -323,3 +322,24 @@ async def test_brief_sentences_against_real_registry():
     for text, expected in BRIEF:
         it = await parse_intent(text, real, None)
         assert it.command == expected, (text, it)
+
+
+CLEANING_COMMANDS = ["telegram.chats_summary", "telegram.spam_scan", "telegram.inactive", "telegram.find_chat",
+                     "telegram.sync", "telegram.delete_chats", "telegram.cleanup_spam", "telegram.personal_scan",
+                     "telegram.cleanup_personal", "telegram.spam_ignore"]
+
+
+async def test_chat_cleaning_commands_are_hidden_from_the_bot():
+    """The inbox is clean, so the bot no longer offers or routes chat-cleaning commands. They stay registered
+    (dashboard + periodic sync still use them) but are hidden from /help, slash commands and the AI catalog."""
+    from starlight_agent.orchestrator.registry import build_registry
+
+    real = build_registry()
+    visible = {c.name for c in real.all()}
+    for name in CLEANING_COMMANDS:
+        cmd = real.get(name)
+        assert cmd is not None and cmd.hidden, name
+        assert name not in visible, name
+    for text in ("Starlight, bersihkan chat spam Telegram saya.", "/telegram.cleanup_spam", "/telegram.delete_chats"):
+        it = await parse_intent(text, real, None)
+        assert it.command is None, (text, it)

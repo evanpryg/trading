@@ -1,6 +1,8 @@
 """/help text built from the command registry (filtered by the user's permissions)."""
 from __future__ import annotations
 
+import re
+
 from ...core.permissions import User, role_permissions
 from ...orchestrator.registry import Command, CommandRegistry
 
@@ -12,8 +14,9 @@ AREA_TITLES = {
     "paper": "🧪 Paper trading (simulasi)",
     "robot": "🤖 Robot toko (read-only)",
     "monitor": "🩺 Monitor",
+    "lab": "🧬 Strategy Lab (simulasi strategi)",
 }
-AREA_ORDER = ["telegram", "signals", "market", "paper", "robot", "monitor", "system"]
+AREA_ORDER = ["lab", "telegram", "signals", "market", "paper", "robot", "monitor", "system"]
 
 AREA_ALIASES = {
     "sistem": "system", "sinyal": "signals", "signal": "signals", "pasar": "market", "simulasi": "paper",
@@ -36,6 +39,11 @@ def normalize_area(area: str | None) -> str | None:
     return AREA_ALIASES.get(a, a)
 
 
+def _short(summary: str) -> str:
+    """Overview line: drop parenthetical asides ('(maks 50, perlu konfirmasi)') to keep /help compact."""
+    return re.sub(r"\s*\([^)]*\)", "", summary).strip()
+
+
 def build_help(registry: CommandRegistry, user: User | None = None, area: str | None = None) -> str:
     perms = None
     if user is not None:
@@ -52,8 +60,8 @@ def build_help(registry: CommandRegistry, user: User | None = None, area: str | 
     order = [a for a in AREA_ORDER if a in groups] + sorted(a for a in groups if a not in AREA_ORDER)
     if area:
         order = [area]
-    lines = ["*Starlight — perintah yang tersedia*",
-             "Tulis dengan bahasa biasa (mis. «tampilkan sinyal hari ini») atau pakai /nama.perintah."]
+    lines = ["*Starlight — perintah*",
+             "Tulis bebas (mis. «sinyal hari ini», «statistik sinyal per grup») atau pakai /nama.perintah."]
     if not groups:
         lines.append("\nBelum ada perintah yang bisa Anda pakai.")
     for a in order:
@@ -61,9 +69,13 @@ def build_help(registry: CommandRegistry, user: User | None = None, area: str | 
         lines.append(f"*{AREA_TITLES.get(a, a.title())}*")
         for c in sorted(groups[a], key=lambda c: c.name):
             mark = " ⚠️" if c.destructive else ""
-            lines.append(f"• /{c.name}{mark} — {c.summary}")
-            if c.examples:
-                lines.append(f"   contoh: «{c.examples[0]}»")
+            if area:
+                lines.append(f"• /{c.name}{mark} — {c.summary}")
+                if c.examples:
+                    lines.append(f"   contoh: «{c.examples[0]}»")
+            else:
+                lines.append(f"• /{c.name}{mark} — {_short(c.summary)}")
     lines.append("")
-    lines.append("⚠️ = minta konfirmasi dulu (balas YA <kode> atau tekan tombol). /help <area> untuk satu area.")
+    lines.append("⚠️ = minta konfirmasi dulu (balas YA <kode> atau tekan tombol). "
+                 "/help <area> untuk detail + contoh satu area.")
     return "\n".join(lines)

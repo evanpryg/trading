@@ -169,6 +169,7 @@ MODULES: dict[str, str] = {
     "paper": "Paper trading lokal (simulasi, tanpa dana sungguhan)",
     "monitor": "Monitor sistem & robot Starlight existing (read-only)",
     "dashboard": "Dashboard web lokal 127.0.0.1",
+    "lab": "Strategy Lab: simulasi strategi trading dari data purbayasadewa.id (tanpa order sungguhan)",
     "whatsapp": "WhatsApp worker (belum diimplementasikan - phase terpisah)",
 }
 

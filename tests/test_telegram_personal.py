@@ -120,11 +120,11 @@ async def test_cleanup_personal_needs_scan_then_confirmation(reg, monkeypatch):
     assert (await run(reg, "telegram.cleanup_personal", user=viewer)).data["status"] == "denied"
 
 
-def test_intent_routes_personal_phrases():
+def test_personal_cleaning_phrases_no_longer_route_from_the_bot():
+    """Cleaning commands are hidden from the bot (inbox is clean); the commands themselves still exist."""
     r = build_registry()
-    for text, want in [("pindai chat pribadi", "telegram.personal_scan"),
-                       ("cari chat deleted account", "telegram.personal_scan"),
-                       ("bersihkan chat pribadi", "telegram.cleanup_personal"),
-                       ("hapus chat deleted account", "telegram.cleanup_personal")]:
+    assert r.get("telegram.personal_scan").hidden and r.get("telegram.cleanup_personal").hidden
+    for text in ("pindai chat pribadi", "cari chat deleted account", "bersihkan chat pribadi",
+                 "hapus chat deleted account"):
         intent, _ = keyword_match(text, r)
-        assert intent.command == want, (text, intent.command)
+        assert intent.command not in ("telegram.personal_scan", "telegram.cleanup_personal"), (text, intent.command)

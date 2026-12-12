@@ -52,10 +52,11 @@ async def test_unknown_user_gets_id_and_denied_audit():
 
 async def test_help_lists_commands_grouped_with_examples():
     reply = await handle_incoming(OWNER, CHAT, "/help")
-    assert "/signals.list" in reply and "contoh:" in reply and "Sinyal trading" in reply
+    assert "/signals.list" in reply and "Sinyal trading" in reply
+    assert "contoh:" not in reply          # overview is compact; examples only per area
     assert "/telegram.cleanup_spam ⚠️" in reply
     reply = await handle_incoming(OWNER, CHAT, "bantuan sinyal")
-    assert "/signals.list" in reply and "/telegram.spam_scan" not in reply
+    assert "/signals.list" in reply and "contoh:" in reply and "/telegram.spam_scan" not in reply
     _viewer()
     reply = await handle_incoming(333, 333, "/start")
     assert "/signals.list" in reply and "/telegram.cleanup_spam" not in reply

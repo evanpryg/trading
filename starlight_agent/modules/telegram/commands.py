@@ -594,50 +594,50 @@ async def h_backfill(ctx: CommandContext, p: BackfillParams) -> CommandResult:
 
 def register(reg: CommandRegistry) -> None:
     reg.command(
-        "telegram.chats_summary", module="core", permission="telegram.read",
+        "telegram.chats_summary", hidden=True, module="core", permission="telegram.read",
         summary="Ringkasan jumlah chat Telegram per kategori",
         examples=["ringkasan chat telegram", "berapa jumlah chat saya", "rekap chat telegram per kategori"],
         keywords=["ringkasan chat", "jumlah chat", "rekap chat", "chat summary", "chats summary", "kategori chat"],
     )(h_chats_summary)
     reg.command(
-        "telegram.spam_scan", module="core", permission="telegram.read", params=SpamScanParams,
+        "telegram.spam_scan", hidden=True, module="core", permission="telegram.read", params=SpamScanParams,
         summary="Daftar kandidat chat spam (skor + alasan), tanpa menghapus",
         examples=["scan spam telegram", "cek chat spam", "ada chat spam apa saja?", "tampilkan 20 kandidat spam"],
         keywords=["spam", "scan spam", "cek spam", "chat spam", "spam scan", "junk"],
     )(h_spam_scan)
     reg.command(
-        "telegram.inactive", module="core", permission="telegram.read", params=InactiveParams,
+        "telegram.inactive", hidden=True, module="core", permission="telegram.read", params=InactiveParams,
         summary="Daftar chat yang tidak aktif lebih dari N hari",
         examples=["chat yang tidak aktif", "grup yang sudah 90 hari tidak aktif", "chat sepi lebih dari 30 hari"],
         keywords=["tidak aktif", "nonaktif", "inactive", "sepi", "mati", "lama tidak"],
     )(h_inactive)
     reg.command(
-        "telegram.find_chat", module="core", permission="telegram.read", params=FindChatParams,
+        "telegram.find_chat", hidden=True, module="core", permission="telegram.read", params=FindChatParams,
         summary="Cari chat/grup/channel berdasarkan nama",
         examples=["cari chat bernama Crypto", "cari grup Binance Indonesia", "temukan chat Budi"],
         keywords=["cari chat", "cari grup", "temukan chat", "find chat", "search chat", "cari channel"],
     )(h_find_chat)
     reg.command(
-        "telegram.sync", module="telegram_user", permission="telegram.read", params=SyncParams,
+        "telegram.sync", hidden=True, module="telegram_user", permission="telegram.read", params=SyncParams,
         summary="Sinkronkan daftar chat Telegram (kategori + skor spam)",
         examples=["sinkronkan chat telegram", "update daftar chat", "refresh chat telegram"],
         keywords=["sinkron", "sync", "refresh chat", "update chat", "perbarui chat"],
     )(h_sync)
     reg.command(
-        "telegram.delete_chats", module="telegram_user", permission="telegram.delete", params=DeleteChatsParams,
+        "telegram.delete_chats", hidden=True, module="telegram_user", permission="telegram.delete", params=DeleteChatsParams,
         destructive=True, confirm_text=delete_confirm_text,
         summary="Hapus chat / keluar dari grup-channel berdasarkan ID (maks 50, perlu konfirmasi)",
         examples=["hapus chat 12345 dan 67890", "keluar dari grup -1001234567890", "hapus chat id 555"],
         keywords=["hapus chat", "delete chat", "keluar grup", "leave group", "keluar dari"],
     )(h_delete_chats)
     reg.command(
-        "telegram.cleanup_spam", module="core", permission="telegram.delete", params=CleanupSpamParams,
+        "telegram.cleanup_spam", hidden=True, module="core", permission="telegram.delete", params=CleanupSpamParams,
         summary="Minta penghapusan semua kandidat spam (tetap perlu konfirmasi YA)",
         examples=["bersihkan spam", "hapus semua chat spam", "bersihkan chat spam kecuali 12345"],
         keywords=["bersihkan spam", "hapus spam", "cleanup spam", "clean spam", "buang spam"],
     )(h_cleanup_spam)
     reg.command(
-        "telegram.personal_scan", module="telegram_user", permission="telegram.read", params=PersonalScanParams,
+        "telegram.personal_scan", hidden=True, module="telegram_user", permission="telegram.read", params=PersonalScanParams,
         summary="Pindai chat pribadi: akun terhapus (Deleted Account) dan chat tanpa interaksi, tanpa menghapus",
         examples=["pindai chat pribadi", "cari chat deleted account", "chat pribadi yang belum pernah ada interaksi",
                   "kontak yang baru bergabung telegram tapi tidak pernah chat"],
@@ -645,7 +645,7 @@ def register(reg: CommandRegistry) -> None:
                   "baru bergabung", "pindai pribadi", "scan pribadi"],
     )(h_personal_scan)
     reg.command(
-        "telegram.cleanup_personal", module="core", permission="telegram.delete", params=CleanupPersonalParams,
+        "telegram.cleanup_personal", hidden=True, module="core", permission="telegram.delete", params=CleanupPersonalParams,
         summary="Minta penghapusan chat pribadi akun terhapus / tanpa interaksi hasil pindai (perlu konfirmasi YA)",
         examples=["bersihkan chat pribadi", "hapus chat deleted account", "hapus chat pribadi tanpa interaksi",
                   "hapus semua chat akun terhapus"],
@@ -653,7 +653,7 @@ def register(reg: CommandRegistry) -> None:
                   "bersihkan pribadi", "hapus tanpa interaksi"],
     )(h_cleanup_personal)
     reg.command(
-        "telegram.spam_ignore", module="core", permission="telegram.manage", params=ChatRefParams,
+        "telegram.spam_ignore", hidden=True, module="core", permission="telegram.manage", params=ChatRefParams,
         summary="Tandai chat sebagai bukan spam",
         examples=["bukan spam 12345", "chat Toko Budi bukan spam", "abaikan spam untuk grup Arisan"],
         keywords=["bukan spam", "not spam", "abaikan spam", "whitelist"],

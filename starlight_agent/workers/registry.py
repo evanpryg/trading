@@ -12,11 +12,12 @@ WORKERS: dict[str, str] = {
     "paper": "starlight_agent.modules.paper.worker:PaperWorker",
     "monitor": "starlight_agent.modules.monitor.worker:MonitorWorker",
     "dashboard": "starlight_agent.dashboard.worker:DashboardWorker",
+    "lab": "starlight_agent.modules.lab.worker:LabWorker",
     # "whatsapp": intentionally absent - separate phase, separate phone number (see docs)
 }
 
 # Workers that hold long-lived network connections; restarted after the laptop resumes from sleep.
-NETWORK_WORKERS = {"telegram_bot", "telegram_user", "market"}
+NETWORK_WORKERS = {"telegram_bot", "telegram_user", "market", "lab"}
 
 
 def load_worker_class(name: str):

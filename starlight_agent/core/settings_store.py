@@ -21,6 +21,10 @@ DEFAULTS: dict[str, Any] = {
     "paper.trade_expiry_hours": 72,
     "paper.notify": True,
     "paper.max_leverage": 10,
+    "lab.forward_days": 14,                     # forward-test window of the Strategy Lab
+    "lab.refresh_hours": 6,                     # re-fetch site bars when older than N hours
+    "lab.digest_hour_local": 7,                 # daily signal digest after this WIB hour
+    "lab.notify_top": 3,                        # digest follows the N most consistent strategies
     "robot.alerts": True,
     "ratelimit.commands_per_minute": 20,
 }
